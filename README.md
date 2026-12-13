@@ -23,7 +23,7 @@
 
 ---
 
-<p align="center"><img src="docs/demo.gif" alt="Starting a workout, logging a set and the rest timer" width="300"></p>
+<p align="center"><a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" alt="Fitloop demo video: setup, auto-built plan, exercise library, a workout with rest timer, and theme switch" width="100%"></a><br><sub>▶ <a href="docs/demo.mp4">Watch the 4K demo</a> (28 s)</sub></p>
 
 ## Why Fitloop
 
