@@ -23,7 +23,7 @@
 
 ---
 
-<p align="center"><a href="https://github.com/user-attachments/assets/c7d903a8-562e-4573-8f6b-7dae5a8f85f0"><img src="docs/demo.webp" alt="Fitloop demo: setup, auto-built plan, exercise library, a workout with rest timer, and theme switch" width="100%"></a></p>
+<p align="center"><img src="docs/demo.webp" alt="Fitloop demo: setup, auto-built plan, exercise library, a workout with rest timer, and theme switch" width="100%"></p>
 
 ## Why Fitloop
 
