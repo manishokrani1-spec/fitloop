@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://USERNAME.github.io/fitloop/"><b>Open the app →</b></a>
+  <a href="https://manishokrani1-spec.github.io/fitloop/"><b>Open the app →</b></a>
   &nbsp;·&nbsp; <a href="#install-on-your-phone">Install</a>
   &nbsp;·&nbsp; <a href="#features">Features</a>
   &nbsp;·&nbsp; <a href="#how-the-plan-is-built">How it works</a>
@@ -62,7 +62,7 @@ Most workout apps want an account, a subscription, or both. Fitloop is a single 
 
 ## Install on your phone
 
-1. Open **https://USERNAME.github.io/fitloop/** in Safari on iPhone (or Chrome on Android).
+1. Open **https://manishokrani1-spec.github.io/fitloop/** in Safari on iPhone (or Chrome on Android).
 2. Tap **Share → Add to Home Screen** (Android: menu → *Install app*).
 3. Open it once with internet. After that it works fully offline.
 4. Optional: in **Me → Offline pictures**, tap **Save all pictures** to keep the full library offline (about 19 MB).
@@ -90,7 +90,7 @@ The rules come from published research, not guesswork:
 There is no build step. It is plain HTML, CSS and JavaScript.
 
 ```bash
-git clone https://github.com/USERNAME/fitloop.git
+git clone https://github.com/manishokrani1-spec/fitloop.git
 cd fitloop
 python3 -m http.server 8000
 # open http://localhost:8000
