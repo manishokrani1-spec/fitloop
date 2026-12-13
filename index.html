@@ -10,7 +10,8 @@
 <meta name="theme-color" content="#111211">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="alternate icon" type="image/png" href="icon-192.png">
 <title>Fitloop — offline workouts</title>
 <meta name="claude:search" content="An installable offline workout app in a phone-sized frame. You pick a theme, answer a few setup questions and get an auto-built weekly training plan, then run workouts with exercise pictures, set logging and a rest timer. It also has a searchable exercise library and a simple progress view. Dark lime or violet theme, like a gym tracker app.">
 <style>
@@ -63,6 +64,8 @@ nav button.on{background:var(--acc);color:var(--on);font-weight:700}
 input.f{background:var(--card);border:0;border-radius:16px;padding:14px 16px;font-size:16px;width:100%}
 .stage{background:#fff;border-radius:24px;height:240px;position:relative;overflow:hidden;flex:none}
 .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stage{background:#000}.stage img.bg{inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(16px) brightness(.5);animation:none!important;opacity:1}
+#app.noanim .in{animation:none}
 .stage .a{animation:fa 2.4s ease-in-out infinite}.stage .b{animation:fb 2.4s ease-in-out infinite}
 .stage.paused img{animation-play-state:paused}
 .pp{position:absolute;left:12px;bottom:12px;width:44px;height:44px;border-radius:99px;background:#111;display:flex;align-items:center;justify-content:center}
@@ -146,7 +149,7 @@ S.opt=S.opt||{};S.custom=S.custom||[];S.ch=S.ch||{};S.water=S.water||{};S.cardio
 if(!S.locs){S.locs={gym:[...LOC.gym],home:[...LOC.home],park:[...LOC.park]};if(S.p.loc)S.locs[S.p.loc]=[...(S.p.eq||[])]}
 }
 let V={tab:'train',view:null,w:null,sheet:null,rest:null,paused:false,lib:{q:'',f:'all'}};
-document.documentElement.dataset.t=S.p.theme||'lime';
+theme(S.p.theme||'lime');
 
 const IC={
 Train:'<path d="M6 9v6M18 9v6M3 11v2M21 11v2M6 12h12"/>',
@@ -156,11 +159,14 @@ Me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'};
 const svg=(p,s=22,w=2.2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const CHECK='<path d="M5 12l5 5 9-10"/>';
 const img=(id,i)=>`img/${id}_${i}.webp`;
+const pics=(id,n)=>`<img class="bg" src="${img(id,0)}" alt="" decoding="async">`+(n>1?`<img class="a" src="${img(id,0)}" alt="" decoding="async"><img class="b" src="${img(id,1)}" alt="" decoding="async">`:`<img src="${img(id,0)}" alt="" decoding="async">`);
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 
 /* ---------- options ---------- */
 const GOALS=[['lose','Lose fat','Keep muscle, burn fat'],['muscle','Build muscle','Size and shape'],['strength','Get stronger','Lift heavier'],['health','Stay healthy','Feel good, move well']];
 const LEVELS=[[1,'Beginner','New or back after a long break'],[2,'Intermediate','Training regularly for 6+ months'],[3,'Advanced','Years of consistent training']];
+const LOGO=(sz=40)=>{const v=document.documentElement.dataset.t==='violet',c=v?['#E4DEFF','#9B8CFF','#5B47D6']:['#EFFF9E','#C8F031','#8DB31A'];return `<svg width="${sz}" height="${sz}" viewBox="36 38 128 124" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs><g transform="translate(7 0) skewX(-14)"><rect x="70" y="44" width="96" height="26" rx="13" fill="url(#lg)"/><rect x="70" y="87" width="66" height="26" rx="13" fill="url(#lg)" opacity=".8"/><rect x="70" y="130" width="26" height="26" rx="13" fill="url(#lg)" opacity=".6"/></g></svg>`};
+function theme(t){t=t||'lime';const r=document.documentElement;r.dataset.t=t;const v=t==='violet'?'-violet':'',q=(s,a,x)=>{const e=document.querySelector(s);if(e)e.setAttribute(a,x)};q('link[rel=apple-touch-icon]','href','apple-touch-icon'+v+'.png');q('link[rel=icon]','href','favicon'+v+'.svg');q('link[rel="alternate icon"]','href','icon-192'+v+'.png');q('link[rel=manifest]','href','manifest'+v+'.json');q('meta[name=theme-color]','content',t==='violet'?'#0F0E17':'#111211')}
 const EQ=[['dumbbell','Dumbbells'],['barbell','Barbell'],['rack','Squat rack'],['bench','Bench'],['machine','Machines'],['cable','Cable'],['bar','Pull-up bar'],['dip','Dip bars'],['band','Bands'],['kettlebell','Kettlebell'],['cardio','Cardio machines'],['rope','Jump rope'],['wheel','Ab wheel']];
 const LOC={gym:EQ.map(e=>e[0]),home:['dumbbell','band'],park:['bar','dip']};
 const HEALTH=[['heart','A doctor has told me to be careful with exercise (heart or blood pressure)'],['chest','I get chest pain, dizziness or fainting when active'],['joint','I have a bone, joint or back problem that exercise makes worse'],['surgery','I had surgery or a major injury in the last 6 months'],['preg','I am pregnant or gave birth recently']];
@@ -313,6 +319,7 @@ function nav(){return`<nav>${Object.keys(IC).map(k=>`<button class="${V.tab===k.
 function render(){
  clearInterval(V.timer);
  let h='';
+ const sig=S.onb<99?'o'+S.onb:(V.g?'g'+V.g.title:'')+(V.view||'')+V.tab+(V.sheet?'s':'');app.classList.toggle('noanim',sig===V.sig);V.sig=sig;
  if(S.onb<99){app.innerHTML=onb();return}
  if(V.g)h=guide();
  else if(V.view==='workout')h=workout();
@@ -341,7 +348,7 @@ function onb(){
  const head=(t,s)=>`<div class="lbl in">STEP ${st+1} OF ${N}</div><h1 class="in" style="animation-delay:.05s">${t}</h1>${s?`<p class="mut in" style="margin:0;animation-delay:.1s">${s}</p>`:''}`;
  const opts=(arr,key)=>`<div class="in" style="display:flex;flex-direction:column;gap:10px;animation-delay:.15s">${arr.map(o=>`<button class="opt ${p[key]==o[0]?'on':''}" data-set="${key}" data-v="${o[0]}"><b>${o[1]}</b>${o[2]?`<span>${o[2]}</span>`:''}</button>`).join('')}</div>`;
  let b='',ok=true;
- if(st===0){const th=p.theme||'lime';b=head('Pick your look','You can change it any time.')+
+ if(st===0){const th=p.theme||'lime';b=`<div class="in" style="display:flex;align-items:center;gap:10px;margin-bottom:6px">${LOGO(34)}<b style="font-size:22px;letter-spacing:-.02em">fitloop</b></div>`+head('Pick your look','You can change it any time.')+
   `<div class="grid2 in" style="animation-delay:.15s">${[['lime','Lime','#111211','#1C1E1C','#C8F031','#2E322E'],['violet','Violet','#0F0E17','#1A1926','#9B8CFF','#2C2A3A']].map(t=>`<button class="opt ${th===t[0]?'on':''}" data-set="theme" data-v="${t[0]}" style="background:${t[2]};border-color:${th===t[0]?t[4]:'transparent'};gap:10px"><span style="background:${t[3]};border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px"><span style="height:8px;border-radius:99px;background:${t[5]}"><span style="display:block;height:100%;width:66%;border-radius:99px;background:${t[4]}"></span></span><span style="height:32px;border-radius:10px;background:${t[4]}"></span><span style="height:9px;width:70%;border-radius:99px;background:${t[5]}"></span></span><b style="color:#fff">${t[1]}</b></button>`).join('')}</div>`;p.theme=th}
  if(st===1){const g=p.goals||[];b=head('What are your goals?','Pick as many as you like.')+`<div class="in" style="display:flex;flex-direction:column;gap:10px;animation-delay:.15s">${GOALS.map(o=>`<button class="opt ${g.includes(o[0])?'on':''}" data-goal="${o[0]}" aria-pressed="${g.includes(o[0])}"><b>${o[1]}</b><span>${o[2]}</span></button>`).join('')}</div>`;ok=g.length>0}
  if(st===2){b=head('How experienced are you?');b+=opts(LEVELS,'level');ok=!!p.level}
@@ -419,7 +426,7 @@ function workout(){
  <div class="row in"><button data-quit aria-label="End workout" style="width:44px;height:44px;border-radius:99px;background:var(--card);display:flex;align-items:center;justify-content:center">${svg('<path d="M6 6l12 12M18 6L6 18"/>',18,2.4)}</button>
  <div class="row" style="flex:1;gap:4px">${w.items.map((x,i)=>`<span style="flex:1;height:6px;border-radius:99px;background:${i<w.i||x.sets.every(s=>s.done)?'var(--acc)':i===w.i?'var(--mut)':'var(--track)'}"></span>`).join('')}</div>
  <span class="mut" style="font-size:13px">${w.i+1}/${w.items.length}</span></div>
- ${!e.img?`<div class="gtxt in"><b>${esc(e.n)}</b><span class="mut">${esc(e.ins[0]||'')}</span></div>`:`<div class="stage in ${V.paused?'paused':''}" style="animation-delay:.05s">${e.img>1?`<img class="a" src="${img(e.id,0)}" alt=""><img class="b" src="${img(e.id,1)}" alt="">`:`<img src="${img(e.id,0)}" alt="">`}
+ ${!e.img?`<div class="gtxt in"><b>${esc(e.n)}</b><span class="mut">${esc(e.ins[0]||'')}</span></div>`:`<div class="stage in ${V.paused?'paused':''}" style="animation-delay:.05s">${pics(e.id,e.img)}
  <button class="pp" data-pause aria-label="${V.paused?'Play animation':'Pause animation'}" style="color:#fff">${V.paused?'<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>':'<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'}</button></div>`}
  <div class="row in" style="justify-content:space-between;animation-delay:.1s"><div><h1 style="font-size:23px">${esc(e.n)}</h1><div class="mut" style="font-size:13px">${rng(it)} · rest ${it.rest}s${S.opt.tempo&&!it.timed?' · tempo 3-1-1 (3 s down)':''}${last?` · last: ${last.sets.filter(s=>s.done).map(s=>(s.w?s.w+'×':'')+s.r).join(', ')}`:''}</div></div>
  <button class="btn2" data-swap>Swap</button></div>
@@ -482,9 +489,9 @@ function library(){
  <div class="wrap in" style="animation-delay:.05s">${GROUPS.map(x=>`<button class="chip ${L.f===x[0]?'on':''}" data-f="${x[0]}">${x[1]}</button>`).join('')}</div>
  <div class="lib in" id="lr" style="animation-delay:.1s">${libCards(list)}</div></div>`;
 }
-const libCards=list=>list.map(e=>`<button data-ex="${e.id}"><img loading="lazy" src="${img(e.id,0)}" alt=""><b>${esc(e.n)}</b><span>${esc(e.m.join(', '))}</span></button>`).join('')||'<p class="mut">Nothing matches.</p>';
+const libCards=list=>list.slice(0,V.lib.n||40).map(e=>`<button data-ex="${e.id}"><img loading="lazy" decoding="async" src="${img(e.id,0)}" alt=""><b>${esc(e.n)}</b><span>${esc(e.m.join(', '))}</span></button>`).join('')+(list.length>(V.lib.n||40)?`<button class="btn2" data-more style="grid-column:1/-1">Show more (${list.length-(V.lib.n||40)} left)</button>`:'')||'<p class="mut">Nothing matches.</p>';
 function exSheet(id){return()=>{const e=BY[id];return`<div class="sheet" data-close><div>
- <div class="stage ${V.paused?'paused':''}">${e.img>1?`<img class="a" src="${img(id,0)}" alt=""><img class="b" src="${img(id,1)}" alt="">`:`<img src="${img(id,0)}" alt="">`}</div>
+ <div class="stage ${V.paused?'paused':''}">${pics(id,e.img)}</div>
  <h1 style="font-size:24px">${esc(e.n)}</h1>
  <div class="wrap">${e.m.map(m=>`<span class="chip" style="background:var(--acc);color:var(--on);min-height:0;padding:5px 12px;font-size:13px">${esc(m)}</span>`).join('')}${e.m2.map(m=>`<span class="chip" style="min-height:0;padding:5px 12px;font-size:13px">${esc(m)}</span>`).join('')}</div>
  <div class="mut" style="font-size:14px">Equipment: ${e.eq.length?esc(e.eq.join(', ')):'none'} · Level ${['','beginner','intermediate','advanced'][e.lv]}</div>
@@ -521,7 +528,7 @@ ${nutritionCard()}
 function me(){
  const p=S.p;
  return`<div class="scr"><h1 class="in">Me</h1>
- <div class="card in" style="display:flex;flex-direction:column;gap:10px;animation-delay:.05s"><b>Theme</b><div class="row">${[['lime','Lime'],['violet','Violet']].map(t=>`<button class="chip ${p.theme===t[0]?'on':''}" data-theme="${t[0]}">${t[1]}</button>`).join('')}</div></div>
+ <div class="card in" style="display:flex;flex-direction:column;gap:10px;animation-delay:.05s"><b>Theme</b><span class="note">The app icon follows your theme. If Fitloop is already on your Home Screen, add it again to see the new icon.</span><div class="row">${[['lime','Lime'],['violet','Violet']].map(t=>`<button class="chip ${p.theme===t[0]?'on':''}" data-theme="${t[0]}">${t[1]}</button>`).join('')}</div></div>
  <div class="card in" style="display:flex;flex-direction:column;gap:6px;animation-delay:.1s"><b>Your plan</b><span class="mut" style="font-size:14px">${G().map(x=>GOALS.find(g=>g[0]===x)?.[1]).join(', ')} · ${LEVELS.find(l=>l[0]==p.level)?.[1]} · ${STYLES.find(x=>x[0]===p.style)?.[1]} · ${p.days} days · ${p.min} min</span>
  <div class="wrap" style="margin-top:6px">${plan().map((s,i)=>`<span class="chip" style="min-height:0;padding:5px 12px;font-size:13px;${i===S.q%plan().length?'background:var(--acc);color:var(--on)':''}">${esc(s.name)}</span>`).join('')}</div>
  <button class="btn2" data-redo style="align-self:flex-start;margin-top:6px">Change answers</button></div>
@@ -535,7 +542,7 @@ function me(){
  <div class="row"><button class="btn2" data-copy style="flex:1">Copy backup</button><button class="btn2" data-restore style="flex:1">Restore</button></div><textarea id="bk" placeholder="Paste a backup here, then tap Restore" aria-label="Backup text"></textarea><span class="note" id="bm"></span></div>
  <div class="card in" style="display:flex;flex-direction:column;gap:10px;animation-delay:.18s"><b>Profiles</b>${PR.list.map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(x.name)}${x.id===PR.cur?' <span class="note">· active</span>':''}</span>${x.id===PR.cur?'':`<button class="btn2" data-prof="${x.id}">Switch</button>`}</div>`).join('')}<div class="row"><input class="f" id="pn" placeholder="New profile name" style="background:var(--soft)" maxlength="24"><button class="btn2" data-padd>Add</button></div></div>
  <div class="card in" style="display:flex;flex-direction:column;gap:10px;animation-delay:.19s"><b>Offline pictures</b><span class="note">The core exercises work offline already. Save all ${EX.filter(e=>!e.lad).length} exercise pictures (about 19 MB) to use the full library without internet.</span><button class="btn2" data-pack>Save all pictures</button><span class="note" id="pk"></span></div>
- <p class="note in" style="animation-delay:.2s">Fitloop 1.0 · open source. Exercise pictures: free-exercise-db (public domain). Calorie and weight numbers are estimates.</p></div>`;
+ <div class="in" style="display:flex;align-items:center;gap:8px;animation-delay:.18s">${LOGO(22)}<b>fitloop</b></div><p class="note in" style="animation-delay:.2s">Fitloop 1.0 · open source. Exercise pictures: free-exercise-db (public domain). Calorie and weight numbers are estimates.</p></div>`;
 }
 
 /* ---------- stage 2 ---------- */
@@ -552,7 +559,7 @@ function startG(title,seq,done,skip){V.g={title,seq,i:0,left:seq[0][1],end:Date.
 function gLeft(){const g=V.g;return g.paused?g.left:Math.max(0,Math.ceil((g.end-Date.now())/1000))}
 function guide(){
  const g=V.g,st=g.seq[g.i],left=gLeft(),tot=st[1],nx=g.seq[g.i+1];
- const pic=st[2]==='~breath'?`<div class="gtxt ${g.paused?'paused':''}"><div class="breath"></div></div>`:st[2]?`<div class="stage ${g.paused?'paused':''}"><img class="a" src="${img(st[2],0)}" alt=""><img class="b" src="${img(st[2],1)}" alt=""></div>`:`<div class="gtxt"><b>${esc(st[0])}</b><span class="mut">${esc(st[3])}</span></div>`;
+ const pic=st[2]==='~breath'?`<div class="gtxt ${g.paused?'paused':''}"><div class="breath"></div></div>`:st[2]?`<div class="stage ${g.paused?'paused':''}">${pics(st[2],2)}</div>`:`<div class="gtxt"><b>${esc(st[0])}</b><span class="mut">${esc(st[3])}</span></div>`;
  return`<div class="scr" style="padding-bottom:28px;gap:14px">
  <div class="row in"><button data-gx aria-label="Close" style="width:44px;height:44px;border-radius:99px;background:var(--card);display:flex;align-items:center;justify-content:center">${svg('<path d="M6 6l12 12M18 6L6 18"/>',18,2.4)}</button>
  <div class="row" style="flex:1;gap:3px">${g.seq.map((x,i)=>`<span style="flex:1;height:6px;border-radius:99px;background:${i<g.i?'var(--acc)':i===g.i?'var(--mut)':'var(--track)'}"></span>`).join('')}</div><span class="mut" style="font-size:13px">${g.i+1}/${g.seq.length}</span></div>
@@ -729,7 +736,7 @@ app.addEventListener('click',ev=>{
  if(d.close!==undefined&&ev.target!==b&&b.classList.contains('sheet'))return;
  if(d.h){S.p.health[d.h]=d.hv==='1';save();return render()}
  if(d.goal){const g=S.p.goals=S.p.goals||[];const i=g.indexOf(d.goal);i<0?g.push(d.goal):g.splice(i,1);save();return render()}
- if(d.set){S.p[d.set]=isNaN(d.v)?d.v:+d.v;if(d.set==='theme')document.documentElement.dataset.t=d.v;save();return render()}
+ if(d.set){S.p[d.set]=isNaN(d.v)?d.v:+d.v;if(d.set==='theme')theme(d.v);save();return render()}
  if(d.loc){S.p.loc=d.loc;S.p.eq=[...LOC[d.loc]];save();return render()}
  if(d.eq){const e=S.p.eq=S.p.eq||[];const i=e.indexOf(d.eq);i<0?e.push(d.eq):e.splice(i,1);save();return render()}
  if(d.next!==undefined){if(b.disabled)return;if(S.onb>=8){S.onb=99;S.plan=build();if(S.p.wt&&!S.weights.length)S.weights.push({t:Date.now(),v:+S.p.wt})}else S.onb++;save();return render()}
@@ -768,7 +775,7 @@ app.addEventListener('click',ev=>{
  if(d.eqx){const l=V.eqLoc||S.p.loc||'gym',a=S.locs[l]=S.locs[l]||[],i=a.indexOf(d.eqx);i<0?a.push(d.eqx):a.splice(i,1);if(l===S.p.loc){S.p.eq=[...a];S.plan=build()}save();return render()}
  if(d.lim){const a=S.p.lim,i=a.indexOf(d.lim);i<0?a.push(d.lim):a.splice(i,1);S.plan=build();save();return render()}
  if(d.opt){S.opt[d.opt]=!S.opt[d.opt];S.plan=build();save();return render()}
- if(d.prof){save();PR.cur=d.prof;saveP();KEY=keyOf(PR.cur);S=load()||fresh();init();document.documentElement.dataset.t=S.p.theme||'lime';V={tab:'train',view:null,w:null,sheet:null,rest:null,paused:false,lib:{q:'',f:'all'}};return render()}
+ if(d.prof){save();PR.cur=d.prof;saveP();KEY=keyOf(PR.cur);S=load()||fresh();init();theme(S.p.theme||'lime');V={tab:'train',view:null,w:null,sheet:null,rest:null,paused:false,lib:{q:'',f:'all'}};return render()}
  if(d.padd!==undefined){const nm=$('#pn').value.trim();if(!nm)return;save();const id='p'+Date.now().toString(36);PR.list.push({id,name:nm});PR.cur=id;saveP();KEY=keyOf(id);S=fresh();init();V={tab:'train',view:null,w:null,sheet:null,rest:null,paused:false,lib:{q:'',f:'all'}};return render()}
  if(d.gp!==undefined){const g=V.g;if(g.paused){g.paused=false;g.end=Date.now()+g.left*1000}else{g.left=gLeft();g.paused=true}return render()}
  if(d.gnext!==undefined)return gGo(1);
@@ -796,17 +803,18 @@ app.addEventListener('click',ev=>{
  if(d.swap!==undefined){V.sheet=swapSheet;return render()}
  if(d.alt){const it=V.w.items[V.w.i];const e=BY[d.alt],g=dose(e);Object.assign(it,{id:d.alt,lo:g.lo,hi:g.hi,rest:g.rest,timed:g.timed});const sg=suggest(it);it.sets.forEach(s=>{if(!s.done){s.w=sg.w;s.r=sg.r}});V.sheet=null;return render()}
  if(d.close!==undefined){V.sheet=null;return render()}
- if(d.f){V.lib.f=d.f;return render()}
+ if(d.f){V.lib.f=d.f;V.lib.n=40;return render()}
+ if(d.more!==undefined){V.lib.n=(V.lib.n||40)+60;const L=V.lib,g=GROUPS.find(x=>x[0]===L.f),q=L.q.toLowerCase();$('#lr').innerHTML=libCards(EX.filter(e=>!e.lad&&(L.f==='all'||g[2].includes(e.p))&&(!q||e.n.toLowerCase().includes(q)||e.m.join(' ').includes(q))));return}
  if(d.ex){V.paused=false;V.sheet=exSheet(d.ex);return render()}
  if(d.favx){const a=S.fav,i=a.indexOf(d.favx);i<0?a.push(d.favx):a.splice(i,1);S.plan=build();save();return render()}
  if(d.banx){const a=S.ban,i=a.indexOf(d.banx);i<0?a.push(d.banx):a.splice(i,1);S.plan=build();save();return render()}
  if(d.logw!==undefined){const v=+$('#wv').value;if(v>20&&v<400){S.weights.push({t:Date.now(),v});save();render()}return}
- if(d.theme){S.p.theme=d.theme;document.documentElement.dataset.t=d.theme;save();return render()}
+ if(d.theme){S.p.theme=d.theme;theme(d.theme);save();return render()}
  if(d.redo!==undefined){S.onb=1;return render()}
  if(d.dlb!==undefined){if(window.self!==window.top){$('#bm').textContent='Saving files only works in the installed app. Use Copy backup here.';return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='fitloop-backup-'+day(Date.now())+'.json';document.body.appendChild(a);a.click();a.remove();$('#bm').textContent='Backup saved to your files.'}catch(e){$('#bm').textContent='Could not save a file here. Use Copy backup instead.'}return}
  if(d.pack!==undefined){const urls=[...new Set(EX.filter(e=>!e.lad&&e.img).flatMap(e=>Array.from({length:e.img},(_,i)=>img(e.id,i))))];let n=0,bad=0;const el=$('#pk');b.disabled=true;const go=async()=>{while(urls.length){const u=urls.shift();try{const r=await fetch(u);if(!r.ok)bad++}catch(e){bad++}n++;if(el&&n%20===0)el.textContent=`Saving… ${n} pictures`}};Promise.all(Array.from({length:6},go)).then(()=>{if(el)el.textContent=bad?`Done, ${bad} could not be saved. Try again with internet.`:'All pictures saved for offline use.';b.disabled=false});return}
  if(d.copy!==undefined){const t=JSON.stringify(S);navigator.clipboard?.writeText(t).then(()=>{$('#bm').textContent='Copied.'},()=>{$('#bk').value=t;$('#bm').textContent='Copy the text above.'});return}
- if(d.restore!==undefined){try{const x=JSON.parse($('#bk').value);if(!x.p||!Array.isArray(x.logs))throw 0;S=x;save();document.documentElement.dataset.t=S.p.theme||'lime';render()}catch(e){$('#bm').textContent='That text is not a valid backup.'}return}
+ if(d.restore!==undefined){try{const x=JSON.parse($('#bk').value);if(!x.p||!Array.isArray(x.logs))throw 0;S=x;save();theme(S.p.theme||'lime');render()}catch(e){$('#bm').textContent='That text is not a valid backup.'}return}
 });
 app.addEventListener('input',ev=>{
  const t=ev.target,d=t.dataset;
@@ -819,14 +827,14 @@ app.addEventListener('input',ev=>{
  if(t.id==='pq'){V.pq=t.value;const l=$('#pl');if(l)l.innerHTML=pickList(t.value.toLowerCase())}
  if(d.w!==undefined||d.r!==undefined){const k=d.w!==undefined?'w':'r',j=+(d.w??d.r),ss=V.w.items[V.w.i].sets;ss[j][k]=t.value;ss[j]['e'+k]=1;
   ss.forEach((s,m)=>{if(m>j&&!s.done&&!s['e'+k]){s[k]=t.value;const el=app.querySelector(`[data-${k}="${m}"]`);if(el)el.value=t.value}})}
- if(t.id==='lq'){V.lib.q=t.value;const L=V.lib,g=GROUPS.find(x=>x[0]===L.f),q=L.q.toLowerCase();$('#lr').innerHTML=libCards(EX.filter(e=>!e.lad&&(L.f==='all'||g[2].includes(e.p))&&(!q||e.n.toLowerCase().includes(q)||e.m.join(' ').includes(q))))}
+ if(t.id==='lq'){V.lib.q=t.value;V.lib.n=40;const L=V.lib,g=GROUPS.find(x=>x[0]===L.f),q=L.q.toLowerCase();$('#lr').innerHTML=libCards(EX.filter(e=>!e.lad&&(L.f==='all'||g[2].includes(e.p))&&(!q||e.n.toLowerCase().includes(q)||e.m.join(' ').includes(q))))}
 });
 
 init();
-document.documentElement.dataset.t=S.p.theme||'lime';
+theme(S.p.theme||'lime');
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
-app.addEventListener('change',ev=>{const t=ev.target;if(t.id==='pf'&&t.files[0])photo(t.files[0]);if(t.id==='bp'&&t.files[0])photo(t.files[0],S.bodyPh);if(t.id==='chx'){V.chx=t.value;render()}if(t.id==='rf'&&t.files[0]){t.files[0].text().then(x=>{try{const o=JSON.parse(x);if(!o.p||!Array.isArray(o.logs))throw 0;S=o;init();save();document.documentElement.dataset.t=S.p.theme||'lime';render()}catch(e){const m=$('#bm');if(m)m.textContent='That file is not a valid backup.'}})}if(t.dataset.rir!==undefined&&V.w)V.w.items[V.w.i].sets[+t.dataset.rir].rir=t.value});
+app.addEventListener('change',ev=>{const t=ev.target;if(t.id==='pf'&&t.files[0])photo(t.files[0]);if(t.id==='bp'&&t.files[0])photo(t.files[0],S.bodyPh);if(t.id==='chx'){V.chx=t.value;render()}if(t.id==='rf'&&t.files[0]){t.files[0].text().then(x=>{try{const o=JSON.parse(x);if(!o.p||!Array.isArray(o.logs))throw 0;S=o;init();save();theme(S.p.theme||'lime');render()}catch(e){const m=$('#bm');if(m)m.textContent='That file is not a valid backup.'}})}if(t.dataset.rir!==undefined&&V.w)V.w.items[V.w.i].sets[+t.dataset.rir].rir=t.value});
 fetch('exercises.json').then(r=>r.json()).then(d=>{EX=d;d.forEach(e=>BY[e.id]=e);
  const PM={pull:['vpull',['bar']],push:['hpush',[]],dip:['triceps',['dip']],squat:['squat',[]],row:['hpull',['bar']]};
  BASE.forEach(b=>b[2].forEach((st,i)=>{const id='L_'+b[0]+'_'+i;BY[id]={id,n:st[0],p:PM[b[0]][0],eq:PM[b[0]][1],c:1,lv:1,m:[],m2:[],cat:'strength',ins:['Target: '+st[1]+'.','When you hit the target on two sessions in a row, move up a step in Skills.'],img:0,lad:1,tgt:st[1]}}));if(S.plan&&S.plan.some(s=>s.items.some(i=>!BY[i.id])))S.plan=build();render()}).catch(()=>{app.innerHTML='<div class="scr"><h1>Could not load exercises</h1></div>'});
