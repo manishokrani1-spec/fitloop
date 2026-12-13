@@ -23,7 +23,9 @@
 
 ---
 
-<p align="center"><a href="docs/demo.mp4"><img src="docs/demo-poster.jpg" alt="Fitloop demo video: setup, auto-built plan, exercise library, a workout with rest timer, and theme switch" width="100%"></a><br><sub>▶ <a href="docs/demo.mp4">Watch the 4K demo</a> (28 s)</sub></p>
+https://github.com/user-attachments/assets/c7d903a8-562e-4573-8f6b-7dae5a8f85f0
+
+
 
 ## Why Fitloop
 
