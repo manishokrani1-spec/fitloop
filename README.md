@@ -62,6 +62,8 @@ Most workout apps want an account, a subscription, or both. Fitloop is a single 
 
 ## Install on your phone
 
+<p align="center"><img src="docs/install.webp" alt="Installing Fitloop on iPhone: Safari, Share, Add to Home Screen, Add, then open Fitloop from the Home Screen" width="100%"></p>
+
 1. Open **https://manishokrani1-spec.github.io/fitloop/** in Safari on iPhone (or Chrome on Android).
 2. Tap **Share → Add to Home Screen** (Android: menu → *Install app*).
 3. Open it once with internet. After that it works fully offline.
