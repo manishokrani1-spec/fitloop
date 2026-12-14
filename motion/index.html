@@ -3,9 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fitloop — 3D muscle motion</title>
-<link rel="icon" type="image/svg+xml" href="../favicon.svg">
-<meta name="theme-color" content="#0b0c0b">
+<title>Fitloop — Muscle motion</title>
 <style>
 @font-face{font-family:I;src:url(../fonts/inter-latin-500-normal.woff2);font-weight:500}
 @font-face{font-family:I;src:url(../fonts/inter-latin-600-normal.woff2);font-weight:600}
@@ -29,9 +27,6 @@ canvas{display:block;width:100%;height:100%;cursor:grab}canvas:active{cursor:gra
 .legend i{width:70px;height:6px;border-radius:9px;background:linear-gradient(90deg,#F6E3A6,#F5B04E,#EE6B3A,#C92E26)}
 .lab{position:absolute;transform:translateY(-50%);padding:4px 8px;border-radius:9px;background:rgba(10,11,10,.78);font:700 12px I;color:#fff;pointer-events:none;white-space:nowrap;box-shadow:0 0 0 1.5px #FFB25B}
 .lab small{display:block;font:600 9.5px I;color:#9ea39a;letter-spacing:.04em;text-transform:uppercase}
-.ex{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.ex button{border:0;background:#1a1c1a;color:#c9cdc5;font:600 13px I;padding:12px 4px;border-radius:14px;cursor:pointer}
-.ex button.on{background:var(--acc);color:#111}
 h1{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}
 .sub{color:#9ea39a;font-size:14px;margin-top:2px}
 .card{background:#161816;border-radius:20px;padding:8px 14px 12px}
@@ -46,12 +41,17 @@ h1{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}
 .fr .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#232622;font:700 12px I;color:#FFB25B}
 .fr b{display:block;font-size:14px}.fr span{font-size:13px;color:#9ea39a;line-height:1.35}
 .credit{font-size:11px;color:#6f746c;line-height:1.4}
+#pick{display:flex;gap:8px}#pick select{flex:1;background:#1a1c1a;color:#e6e8e2;border:0;border-radius:14px;padding:12px;font:600 14px I}
+#pick button{border:0;background:#1a1c1a;color:#c9cdc5;font:700 16px I;border-radius:14px;width:46px;cursor:pointer}
+body.embed .app{max-width:none;padding:0;gap:0}body.embed .stage{height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+body.embed .hide-e{display:none!important}
+body.thumb .stage{background:transparent}body.thumb #labs,body.thumb #lines{display:none}body.thumb .views,body.thumb .tog,body.thumb .legend,body.thumb .cue,body.thumb .tag{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
 <div class="app">
- <div style="display:flex;align-items:center;justify-content:space-between"><div class="brand">Fit<span>loop</span> · Muscle motion</div><a id="back" href="../" onclick="if(history.length>1){history.back();return false}" style="display:none;color:#c9cdc5;font:600 13px I;text-decoration:none;background:#1a1c1a;padding:8px 12px;border-radius:12px">← Back</a></div>
+ <div class="hide-e" style="display:flex;align-items:center;justify-content:space-between"><div class="brand">Fit<span>loop</span> · Muscle motion</div><a id="back" href="../" style="display:none;color:#c9cdc5;font:600 13px I;text-decoration:none;background:#1a1c1a;padding:8px 12px;border-radius:12px">← Back</a></div>
  <div class="stage" id="stage">
   <span class="tag" style="left:12px;top:12px" id="tempo"></span>
   <div class="views"><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button></div>
@@ -59,257 +59,36 @@ h1{margin:2px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}
   <button class="tog on" id="guides"><i></i>Form guides</button>
   <div class="legend">Less<i></i>More</div>
  </div>
- <div class="ex" id="ex"><button data-e="lunge" class="on">Split squat</button><button data-e="squat">Squat</button><button data-e="pushup">Push-up</button><button data-e="curl">Curl</button></div>
- <div><h1 id="name"></h1><div class="sub" id="sub"></div></div>
- <div class="card" id="mus"></div>
- <div class="card" id="form"></div>
- <div class="credit">Muscle shapes adapted from BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Muscle involvement is an approximate guide based on EMG research, not an exact measurement.</div>
+ <div id="pick" class="hide-e"><button id="prev">‹</button><select id="sel"></select><button id="next">›</button></div>
+ <div class="hide-e"><h1 id="name"></h1><div class="sub" id="sub"></div></div>
+ <div class="card hide-e" id="mus"></div>
+ <div class="card hide-e" id="form"></div>
+ <div class="credit hide-e">Muscle shapes adapted from BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Muscle involvement is an approximate guide based on EMG research, not an exact measurement.</div>
 </div>
 <script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from './lib/OrbitControls.js';
-const {META,BIN}=await import('./final.js');
-const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-const $=id=>document.getElementById(id);
-const stage=$('stage');
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.prepend(renderer.domElement);
-const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(30,1,.1,50);
-const ctl=new OrbitControls(cam,renderer.domElement);ctl.enablePan=false;ctl.enableZoom=false;ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.rotateSpeed=.8;ctl.minPolarAngle=.3;ctl.maxPolarAngle=1.6;
-scene.add(new THREE.HemisphereLight(0xffffff,0x3a3a36,1.15));
-const key=new THREE.DirectionalLight(0xfff6ec,2.1);key.position.set(2,4,3);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
-Object.assign(key.shadow.camera,{left:-1.4,right:1.4,top:2,bottom:-.6,near:.5,far:10});key.shadow.radius=5;key.shadow.bias=-.0004;key.shadow.normalBias=.01;scene.add(key);
-const fill=new THREE.DirectionalLight(0xe8eeff,.7);fill.position.set(-3,1.5,1.2);scene.add(fill);
-const rim=new THREE.DirectionalLight(0xffffff,1.4);rim.position.set(-.8,2.6,-3);scene.add(rim);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(2.4,64),new THREE.ShadowMaterial({opacity:.42}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
-
-// ---------- anatomy mesh ----------
-const bin=Uint8Array.from(atob(BIN),c=>c.charCodeAt(0)).buffer;const nv=META.nv,nf=META.nf,o=META.off;
-const q=new Uint16Array(bin,o[0],nv*3),lo=META.lo,hi=META.hi,pos=new Float32Array(nv*3);
-for(let i=0;i<nv*3;i++){const a=i%3;pos[i]=lo[a]+(hi[a]-lo[a])*q[i]/65535}
-const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-geo.setIndex(new THREE.BufferAttribute(META.u32?new Uint32Array(bin,o[1],nf*3):new Uint16Array(bin,o[1],nf*3),1));
-geo.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint8Array(bin,o[2],nv*4),4));
-geo.setAttribute('skinWeight',new THREE.BufferAttribute(new Uint8Array(bin,o[3],nv*4),4,true));
-const MID=new Uint16Array(bin,o[4],nv);const ACT=new Float32Array(nv);geo.setAttribute('act',new THREE.BufferAttribute(ACT,1));geo.setAttribute('seam',new THREE.BufferAttribute(new Uint8Array(bin,o[5],nv),1,true));
-geo.computeVertexNormals();
-const mat=new THREE.MeshStandardMaterial({color:0xf1ebe3,roughness:.6,metalness:0,side:THREE.DoubleSide});
-const uEff={value:1};
-const DQ_COMMON=`
-vec4 m2q(mat3 m){float t=m[0][0]+m[1][1]+m[2][2];vec4 q;
- if(t>0.){float s=sqrt(t+1.)*2.;q=vec4((m[1][2]-m[2][1])/s,(m[2][0]-m[0][2])/s,(m[0][1]-m[1][0])/s,.25*s);}
- else if(m[0][0]>m[1][1]&&m[0][0]>m[2][2]){float s=sqrt(1.+m[0][0]-m[1][1]-m[2][2])*2.;q=vec4(.25*s,(m[1][0]+m[0][1])/s,(m[2][0]+m[0][2])/s,(m[1][2]-m[2][1])/s);}
- else if(m[1][1]>m[2][2]){float s=sqrt(1.+m[1][1]-m[0][0]-m[2][2])*2.;q=vec4((m[1][0]+m[0][1])/s,.25*s,(m[2][1]+m[1][2])/s,(m[2][0]-m[0][2])/s);}
- else{float s=sqrt(1.+m[2][2]-m[0][0]-m[1][1])*2.;q=vec4((m[2][0]+m[0][2])/s,(m[2][1]+m[1][2])/s,.25*s,(m[0][1]-m[1][0])/s);}
- return q;}
-vec4 qmul(vec4 a,vec4 b){return vec4(a.w*b.xyz+b.w*a.xyz+cross(a.xyz,b.xyz),a.w*b.w-dot(a.xyz,b.xyz));}
-void dqOf(mat4 M,out vec4 r,out vec4 d){r=m2q(mat3(M));d=.5*qmul(vec4(M[3].xyz,0.),r);}
-`;
-const DQ_NORMAL=`
-#ifdef USE_SKINNING
- vec4 r0,d0,r1,d1,r2,d2,r3,d3;dqOf(boneMatX,r0,d0);dqOf(boneMatY,r1,d1);dqOf(boneMatZ,r2,d2);dqOf(boneMatW,r3,d3);
- if(dot(r0,r1)<0.){r1=-r1;d1=-d1;} if(dot(r0,r2)<0.){r2=-r2;d2=-d2;} if(dot(r0,r3)<0.){r3=-r3;d3=-d3;}
- vec4 bR=r0*skinWeight.x+r1*skinWeight.y+r2*skinWeight.z+r3*skinWeight.w;
- vec4 bD=d0*skinWeight.x+d1*skinWeight.y+d2*skinWeight.z+d3*skinWeight.w;
- float bl=length(bR);bR/=bl;bD/=bl;
- objectNormal=objectNormal+2.*cross(bR.xyz,cross(bR.xyz,objectNormal)+bR.w*objectNormal);
-#endif`;
-const DQ_VERTEX=`
-#ifdef USE_SKINNING
- transformed=transformed+2.*cross(bR.xyz,cross(bR.xyz,transformed)+bR.w*transformed)+2.*(bR.w*bD.xyz-bD.w*bR.xyz+cross(bR.xyz,bD.xyz));
-#endif`;
-mat.onBeforeCompile=sh=>{sh.uniforms.uEff=uEff;
- sh.vertexShader=sh.vertexShader.replace('#include <skinnormal_vertex>',DQ_NORMAL).replace('#include <skinning_vertex>',DQ_VERTEX).replace('void main() {',DQ_COMMON+'\nvoid main() {');
- sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float act;attribute float seam;varying float vAct;varying float vSeam;').replace('#include <begin_vertex>','#include <begin_vertex>\nvAct=act;vSeam=seam;');
- sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying float vAct;varying float vSeam;uniform float uEff;
-vec3 ramp(float x){vec3 a=vec3(.965,.89,.65),b=vec3(.96,.69,.31),c=vec3(.93,.42,.23),d=vec3(.79,.18,.15);
- return x<.33?mix(a,b,x/.33):x<.66?mix(b,c,(x-.33)/.33):mix(c,d,(x-.66)/.34);}`)
- .replace('#include <color_fragment>',`#include <color_fragment>
- if(vAct>.01){float x=clamp(vAct*(.72+.28*uEff),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,ramp(x),mix(.22,1.,smoothstep(.3,.42,vAct)));}
- `)};
-const RJ={};for(const k in META.joints)RJ[k]=V(...META.joints[k]);
-const FRONT=n=>n.startsWith('ft')?V(0,1,0):V(0,0,1);
-function basis(a,b,front){const y=V().subVectors(a,b).normalize();const z=front.clone().addScaledVector(y,-front.dot(y)).normalize();const x=V().crossVectors(y,z).normalize();return new THREE.Matrix4().makeBasis(x,y,z).setPosition(a)}
-const bones=[],inv=[],BN={};
-for(const [n,a,b] of META.bones){const bo=new THREE.Bone();bo.matrixAutoUpdate=false;scene.add(bo);bones.push(bo);BN[n]=bo;inv.push(basis(RJ[a],RJ[b],FRONT(n)).invert())}
-const body=new THREE.SkinnedMesh(geo,mat);body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;body.bind(new THREE.Skeleton(bones,inv),new THREE.Matrix4());scene.add(body);
-const REST={};for(const [n,a,b] of META.bones){const y0=V().subVectors(RJ[a],RJ[b]).normalize();REST[n]={y0,rot:new THREE.Matrix4().extractRotation(basis(RJ[a],RJ[b],FRONT(n)))}}
-const _q=new THREE.Quaternion(),_r=new THREE.Matrix4();
-const _q2=new THREE.Quaternion();
-function setBone(n,a,b,twist=0,scl=1){const R=REST[n],y1=V().subVectors(a,b).normalize();_q.setFromUnitVectors(R.y0,y1);if(twist){_q2.setFromAxisAngle(y1,twist);_q.premultiply(_q2)}
- _r.makeRotationFromQuaternion(_q).multiply(R.rot);if(scl!==1)_r.scale(V(scl,1,scl));_r.setPosition(a);BN[n].matrix.copy(_r);BN[n].matrixWorldNeedsUpdate=true}
-// rest dimensions
-const R=RJ,LEN={th:R.HL.distanceTo(R.KL),sh:R.KL.distanceTo(R.AL),ua:R.SL.distanceTo(R.EL),fa:R.EL.distanceTo(R.WL),to:R.P.distanceTo(R.N)};
-const HX=R.HL.x,SX=R.SL.x,PY=R.P.y,AY=R.AL.y,TOF=V().subVectors(R.TL,R.AL),HOFF=V().subVectors(R.HD,R.N),HIPY=R.HL.y-R.P.y,SHY=R.SL.y-R.N.y;
-// equipment
-const metal=new THREE.MeshStandardMaterial({color:0x2b2e2b,roughness:.35,metalness:.7}),plateM=new THREE.MeshStandardMaterial({color:0x1b1d1b,roughness:.5,metalness:.25});
-const EQ={bar:new THREE.Group()};
-{const b=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,1.9,16),metal);b.rotation.z=Math.PI/2;b.castShadow=true;EQ.bar.add(b);
- for(const s of [-1,1])for(const [x,r,w] of [[.7,.225,.05],[.76,.2,.05],[.81,.03,.06]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,48),x>.8?metal:plateM);p.rotation.z=Math.PI/2;p.position.x=s*x;p.castShadow=true;EQ.bar.add(p)}}
-scene.add(EQ.bar);
-function dumbbell(){const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);const h=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.13,12),metal);h.rotation.z=Math.PI/2;inner.add(h);
- for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.06,6),plateM);p.rotation.z=Math.PI/2;p.position.x=s*.09;p.castShadow=true;inner.add(p)}g.userData.inner=inner;scene.add(g);return g}
-EQ.dbL=dumbbell();EQ.dbR=dumbbell();
-
-// ---------- helpers ----------
-function ik(a,b,l1,l2,bend){const d=Math.min(a.distanceTo(b),l1+l2-1e-4);const u=V().subVectors(b,a).normalize();const w=bend.clone().addScaledVector(u,-bend.dot(u)).normalize();
- const ca=(l1*l1+d*d-l2*l2)/(2*l1*d),sa=Math.sqrt(Math.max(0,1-ca*ca));return a.clone().addScaledVector(u,l1*ca).addScaledVector(w,l1*sa)}
-const ease=x=>x*x*(3-2*x),lerp=(a,b,k)=>a+(b-a)*k;
-function phase(t,segs){const tot=segs.reduce((s,x)=>s+x[0],0);let x=t*tot,i=0;for(const [d,a,b] of segs){if(x<=d)return{v:a+(b-a)*ease(d?x/d:1),seg:i};x-=d;i++}return{v:segs.at(-1)[2],seg:segs.length-1}}
-const SIDES=[['L',1],['R',-1]];
-function torso(J,P,lean){const up=V(0,Math.cos(lean),Math.sin(lean)),ant=V(0,-Math.sin(lean),Math.cos(lean));J.P=P;J.up=up;J.ant=ant;
- J.N=P.clone().addScaledVector(up,LEN.to);J.Hd=J.N.clone().addScaledVector(up,HOFF.y).addScaledVector(ant,HOFF.z*.8);
- for(const [s,sg] of SIDES){J['H'+s]=P.clone().add(V(sg*HX,0,0)).addScaledVector(up,HIPY);J['S'+s]=J.N.clone().add(V(sg*SX,0,0)).addScaledVector(up,SHY)}}
-
-// ---------- exercises ----------
-const T=(n,list,pct,role,why)=>({n,list,pct,role,why});
-const EX={
- lunge:{name:'Split Squat (Static Lunge)',sub:'8–12 reps per leg · rest 60–90 s',tempo:'3 · 1 · 2',dur:6.4,target:V(0,.78,-.05),
-  cues:['Feet <b>hip-width</b>, chest tall','Lower <b>straight down</b> — breathe in','<b>✓ Back knee</b> just above the floor','<b>Push</b> through the front heel — breathe out','Stand tall, <b>hips level</b>'],
-  mus:[T('Quadriceps',['quads'],95,'Primary','Front leg — straightens the knee as you rise'),
-   T('Glutes',['glutes'],85,'Primary','Front leg — drives the hip up out of the bottom'),
-   T('Adductors',['adductors'],45,'Secondary','Inner thigh — helps the glutes extend the hip'),
-   T('Hamstrings',['hamstrings'],35,'Secondary','Assist the hip; most of the work is quads and glutes'),
-   T('Glute medius',['glute med'],50,'Stabilizer','Keeps the pelvis level and the knee in line'),
-   T('Calves & shin',['calves','shin'],30,'Stabilizer','Balance — the back calf holds you on your toes'),
-   T('Core',['abs','obliques','lower back'],30,'Stabilizer','Holds the torso upright'),
-   T('Grip & traps',['forearm','traps'],20,'Stabilizer','Carry the dumbbells')],
-  side:{L:1,R:.5},
-  form:[['Feet hip-width apart','Each foot in its own line, like standing on train tracks — not on a tightrope.'],['Straight down','Drop the back knee straight under the hip. The torso stays tall with only a slight lean.'],['Front knee over toes','The front knee follows your toes — it must not cave inward. Keep the front heel down.'],['Neutral grip','Dumbbells at your sides, palms facing your body, arms straight.'],['Breathe','Breathe in on the way down, breathe out as you push up.']],
-  pose(t){const segs=[[.35,0,0],[2.4,0,1],[.5,1,1],[1.7,1,0],[.75,0,0]];const ph=phase(t,segs);let k=ph.v;
-   const tot=segs.reduce((a,x)=>a+x[0],0),x=t*tot;
-   if(x>2.75&&x<3.15)k+=.025*Math.sin((x-2.75)/.4*Math.PI);
-   if(x>4.95&&x<5.35)k-=.02*Math.sin((x-4.95)/.4*Math.PI);
-   const kk=Math.max(0,k);const J={k:Math.min(1,kk),seg:ph.seg};
-   const breath=Math.sin(t*Math.PI*2);J.breath=1+.012*breath;
-   torso(J,V(.008*kk,lerp(PY-.05,.5,kk),-.07),lerp(.03,.13,kk)+.008*breath);
-   const fx=HX+.035;J.AL=V(fx,AY,.36);J.TL=J.AL.clone().add(TOF);J.KL=ik(J.AL,J.HL,LEN.sh,LEN.th,V(.08,0,1));
-   const ball=V(-fx,.03,-.36),pit=lerp(.55,1.0,kk);J.TR=ball.clone().add(V(0,0,.04));J.AR=ball.clone().add(V(0,Math.sin(pit)*.12,-Math.cos(pit)*.12));
-   J.KR=ik(J.AR,J.HR,LEN.sh,LEN.th,V(0,-.2,1));
-   const sway=-.012*Math.sin(t*Math.PI*4);
-   for(const [s,sg] of SIDES){J['E'+s]=J['S'+s].clone().add(V(sg*.028,-LEN.ua,.005+sway));J['W'+s]=J['E'+s].clone().add(V(sg*.008,-LEN.fa+.005,.01+sway*1.6))}
-   J.twist=-Math.PI/2;J.legFront=V(0,0,1);J.armFront=V(0,0,1);
-   const hu=V().subVectors(J.Hd,J.N).normalize().lerp(V(0,1,0),.6).normalize();J.Hd=J.N.clone().addScaledVector(hu,HOFF.length());
-   return J},
-  guides(J,G){const hit=J.KR.y<.15;if(J.k>.55)G.label('knee',J.KR.clone(),'Back knee',hit?'✓ near floor':'lower',hit);
-   G.line('trackL',V(HX+.035,.004,-.6),V(HX+.035,.004,.6));G.line('trackR',V(-HX-.035,.004,-.6),V(-HX-.035,.004,.6))}},
- squat:{name:'Barbell Back Squat',sub:'6–12 reps · rest 90–120 s',tempo:'3 · 1 · 2',dur:6.2,target:V(0,.8,-.05),
-  cues:['Brace, then <b>sit hips back</b>','Brace, then <b>sit hips back</b>','<b>✓ Depth</b> — hips at knee height','<b>Drive</b> through mid-foot','Stand tall, <b>squeeze glutes</b>'],
-  mus:[T('Quadriceps',['quads'],95,'Primary','Straighten the knees — the main mover'),
-   T('Glutes',['glutes'],80,'Primary','Extend the hips, strongest near the bottom'),
-   T('Adductors',['adductors'],55,'Secondary','A strong hip extender in deep squats'),
-   T('Lower back',['lower back'],50,'Stabilizer','Keeps the spine neutral under the bar'),
-   T('Hamstrings',['hamstrings'],35,'Secondary','Assist the hips — work less than people think'),
-   T('Core',['abs','obliques'],35,'Stabilizer','Bracing builds pressure to protect the spine'),
-   T('Calves & shin',['calves','shin'],30,'Stabilizer','Ankle stability'),
-   T('Upper back',['traps','upper back'],30,'Stabilizer','Holds the bar tight on your back')],
-  form:[['Bar over mid-foot','The bar moves in a straight vertical line.'],['Depth','Sit down until your hip crease reaches knee height.'],['Knees over toes','Push the knees out in line with your toes. Heels stay down.'],['Flat back','The torso leans forward naturally, but the back stays flat.']],
-  pose(t){const ph=phase(t,[[.15,0,0],[1.6,0,1],[.3,1,1],[1.1,1,0],[.4,0,0]]),k=ph.v;const J={k,seg:ph.seg,legFront:V(0,0,1)};
-   torso(J,V(0,lerp(PY,.42,k),lerp(.01,-.3,k)),lerp(.05,.8,k));
-   for(const [s,sg] of SIDES){J['A'+s]=V(sg*(HX+.05),AY,-.02);J['T'+s]=J['A'+s].clone().add(V(sg*.04,TOF.y,TOF.z));J['K'+s]=ik(J['A'+s],J['H'+s],LEN.sh,LEN.th,V(sg*.3,0,1))}
-   J.bar=J.N.clone().addScaledVector(J.ant,-.07).addScaledVector(J.up,-.03);
-   for(const [s,sg] of SIDES){J['W'+s]=J.bar.clone().add(V(sg*.36,0,0)).addScaledVector(J.ant,.01);J['E'+s]=ik(J['S'+s],J['W'+s],LEN.ua,LEN.fa,J.up.clone().multiplyScalar(-1).addScaledVector(J.ant,-.6))}
-   J.armFront=J.up.clone();return J},
-  guides(J,G){const hit=J.HL.y<=J.KL.y+.03;G.plane('depth',V(0,Math.max(J.KL.y,.3),-.15),.6,.6,hit);G.label('depth',J.HL.clone(),'Depth',hit?'✓ parallel':'hips → knees',hit);
-   G.line('path',V(.8,.02,-.02),V(.8,1.7,-.02));G.line('path2',V(-.8,.02,-.02),V(-.8,1.7,-.02))}},
- pushup:{name:'Push-up',sub:'10–20 reps · rest 60 s',tempo:'2 · 1 · 2',dur:5.4,target:V(0,.3,0),
-  cues:['Lower with <b>control</b>','Lower with <b>control</b>','<b>✓ Chest</b> a fist off the floor','<b>Push</b> the floor away','Lock out — <b>body straight</b>'],
-  mus:[T('Chest',['chest'],95,'Primary','Pushes you up — works hardest at the bottom'),
-   T('Triceps',['triceps'],80,'Primary','Straighten the elbows to lock out'),
-   T('Front deltoid',['front delt'],65,'Secondary','Helps the chest move the arm'),
-   T('Serratus & obliques',['obliques'],45,'Stabilizer','Keep the shoulder blades flat and the trunk stiff'),
-   T('Abs',['abs'],40,'Stabilizer','Stops the hips from sagging'),
-   T('Glutes & quads',['glutes','quads'],20,'Stabilizer','Keep the legs and hips locked straight')],
-  form:[['Straight line','Head, hips and heels stay in one line. No sagging hips.'],['Elbows at 45°','Elbows angle back, not flared out to the sides.'],['Depth','Lower until your chest is about a fist from the floor.'],['Hands under shoulders','Wrists sit under or just outside the shoulders.']],
-  pose(t){const ph=phase(t,[[.15,0,0],[1.3,0,1],[.3,1,1],[1,1,0],[.45,0,0]]),k=ph.v;const J={k,seg:ph.seg};
-   const phi=lerp(.37,.16,k),L0=LEN.sh+LEN.th,dir=V(0,Math.sin(phi),Math.cos(phi)),ant=V(0,-Math.cos(phi),Math.sin(phi)),az=-.9;J.legFront=ant;
-   for(const [s,sg] of SIDES){const A=V(sg*.08,.09,az);J['A'+s]=A;J['K'+s]=A.clone().addScaledVector(dir,LEN.sh);J['T'+s]=A.clone().add(V(0,-.08,.04))}
-   const Hm=V(0,.09,az).addScaledVector(dir,L0);J.P=Hm.clone().addScaledVector(dir,-HIPY);J.up=dir;J.ant=ant;
-   J.N=J.P.clone().addScaledVector(dir,LEN.to);J.Hd=J.N.clone().addScaledVector(dir,HOFF.y*.85).addScaledVector(ant,-.06);
-   for(const [s,sg] of SIDES){J['H'+s]=J.P.clone().add(V(sg*HX,0,0)).addScaledVector(dir,HIPY);J['S'+s]=J.N.clone().add(V(sg*SX,0,0)).addScaledVector(dir,SHY)}
-   const N0=V(0,.09,az).addScaledVector(V(0,Math.sin(.37),Math.cos(.37)),L0+LEN.to-.03);
-   for(const [s,sg] of SIDES){J['W'+s]=V(sg*.24,.04,N0.z+.03);J['E'+s]=ik(J['S'+s],J['W'+s],LEN.ua,LEN.fa,V(sg*.45,.15,-1))}
-   J.armFront=V(0,0,1);J.handFlat=true;return J},
-  guides(J,G){const heel=V(0,J.AL.y+.03,J.AL.z),sh=V(0,J.SL.y,J.SL.z),e=V().subVectors(sh,heel);G.line('body',heel.clone().addScaledVector(e,-.06),sh.clone().addScaledVector(e,.16));
-   const hit=J.k>.93;G.label('depth',J.N.clone().addScaledVector(J.up,-.1).add(V(0,-.12,0)),'Depth',hit?'✓ fist height':'lower',hit)}},
- curl:{name:'Dumbbell Biceps Curl',sub:'10–15 reps · rest 60 s',tempo:'2 · 1 · 3',dur:5.6,target:V(0,.98,0),
-  cues:['Curl up — <b>elbows pinned</b>','Curl up — <b>elbows pinned</b>','<b>✓ Squeeze</b> at the top','Lower <b>slowly</b> · 3 s','<b>Full stretch</b> at the bottom'],
-  mus:[T('Biceps & brachialis',['biceps'],95,'Primary','Bend the elbow — the main movers'),
-   T('Forearm',['forearm'],55,'Secondary','Brachioradialis helps the curl; flexors hold the grip'),
-   T('Front deltoid',['front delt'],15,'Stabilizer','Keeps the upper arm still'),
-   T('Core',['abs','obliques'],15,'Stabilizer','Stops you from swinging')],
-  form:[['Elbows pinned','Upper arms stay at your sides — only the forearms move.'],['Full range','Start with arms fully straight and curl until the dumbbell is near your shoulder.'],['No swinging','The torso stays still. If you have to swing, the weight is too heavy.'],['Slow lowering','Take about 3 seconds to lower the weight.']],
-  pose(t){const ph=phase(t,[[.1,0,0],[1,0,1],[.35,1,1],[1.6,1,0],[.3,0,0]]);const J={k:ph.v,seg:ph.seg,legFront:V(0,0,1)};
-   torso(J,R.P.clone().setX(0),-.05);
-   for(const [s,sg] of SIDES){J['A'+s]=R['A'+s].clone();J['T'+s]=R['T'+s].clone();J['K'+s]=ik(J['A'+s],J['H'+s],LEN.sh,LEN.th,V(0,0,1));
-    J['E'+s]=J['S'+s].clone().add(V(sg*.015,-LEN.ua,.03));const th=lerp(.12,2.4,ph.v);J['W'+s]=J['E'+s].clone().add(V(-sg*.01,-Math.cos(th)*LEN.fa,Math.sin(th)*LEN.fa))}
-   J.armFront=V(0,0,1);return J},
-  guides(J,G){G.line('pin',J.SR.clone().add(V(-.1,.06,.03)),J.ER.clone().add(V(-.1,-.1,.03)));
-   G.label('pin',J.SR.clone().lerp(J.ER,.5),'Upper arm','stays still',true);
-   if(J.k>.93||J.k<.05)G.label('rng',J.WL.clone(),J.k>.5?'Top':'Bottom',J.k>.5?'✓ full squeeze':'✓ arm straight',true)}}
-};
-// activation per vertex
-const meshKey=META.meshes.map(m=>m.n),meshSide=META.meshes.map(m=>m.s),meshBone=META.meshes.map(()=>false);
-const LEGG=new Set(['quads','adductors','hamstrings','glutes','glute med','calves','shin']);
-function paint(e){const lev={};for(const m of e.mus)for(const g of m.list)lev[g]=Math.max(lev[g]||0,m.pct/100);
- for(let v=0;v<nv;v++){const g=meshKey[MID[v]];let a=lev[g]||0;if(a&&e.side&&LEGG.has(g))a*=e.side[pos[v*3]>0?'L':'R'];ACT[v]=a}
- geo.attributes.act.needsUpdate=true}
-// guides
-const GU=new THREE.Group();scene.add(GU);const G={pool:{},used:new Set(),labs:{}};
-function gobj(k,make){if(!G.pool[k]){G.pool[k]=make();GU.add(G.pool[k])}G.used.add(k);G.pool[k].visible=true;return G.pool[k]}
-G.line=(k,a,b)=>{const l=gobj('l'+k,()=>{const x=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V(0,1,0)]),new THREE.LineDashedMaterial({color:0xFFB25B,dashSize:.035,gapSize:.025,transparent:true,opacity:.9,depthTest:false}));x.renderOrder=10;return x});l.geometry.setFromPoints([a,b]);l.computeLineDistances()};
-G.plane=(k,c,w,d,hit)=>{const p=gobj('p'+k,()=>{const g=new THREE.Group();const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xFFB25B,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;g.add(m);
- const ed=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1,1)),new THREE.LineBasicMaterial({color:0xFFB25B,transparent:true,opacity:.5}));ed.rotation.x=-Math.PI/2;g.add(ed);g.userData={m,ed};return g});
- p.position.copy(c);p.scale.set(w,1,d);p.userData.m.material.opacity=hit?.22:.06;p.userData.ed.material.opacity=hit?1:.35};
-G.label=(k,p,small,big,ok)=>{let el=G.labs[k];if(!el){el=document.createElement('div');el.className='lab';$('labs').appendChild(el);G.labs[k]=el;
-  const ln=document.createElementNS('http://www.w3.org/2000/svg','g');ln.innerHTML='<line stroke="#FFB25B" stroke-width="1.3" stroke-dasharray="3 3"/><circle r="3.5" fill="#FFB25B" stroke="#0b0c0b" stroke-width="1.5"/>';$('lines').appendChild(ln);el._ln=ln}
- G.used.add('lab'+k);el.style.display='';el._ln.style.display='';el.innerHTML=`<small>${small}</small><b>${big}</b>`;
- const qq=p.clone().project(cam),r=stage.getBoundingClientRect(),px=(qq.x+1)/2*r.width,py=Math.min(r.height-60,Math.max(90,(1-qq.y)/2*r.height));
- const left=px>r.width/2?false:true;const w=el.offsetWidth||90;const lx=left?14:r.width-14-w;let ty=py;const col=G.cols[left?0:1];while(col.some(y=>Math.abs(y-ty)<46))ty+=48;col.push(ty);el.style.left=lx+'px';el.style.top=ty+'px';
- const ex=left?lx+w:lx;const [line,dot]=el._ln.children;line.setAttribute('x1',ex);line.setAttribute('y1',ty);line.setAttribute('x2',px);line.setAttribute('y2',(1-qq.y)/2*r.height);dot.setAttribute('cx',px);dot.setAttribute('cy',(1-qq.y)/2*r.height)};
-let guidesOn=true;
-function guides(J){G.used.clear();G.cols=[[],[]];if(guidesOn)EX[EXN].guides(J,G);for(const k in G.pool)if(!G.used.has(k))G.pool[k].visible=false;for(const k in G.labs)if(!G.used.has('lab'+k)){G.labs[k].style.display='none';G.labs[k]._ln.style.display='none'}}
-// render
-let EXN='lunge',T0=performance.now();
-function render(t){const e=EX[EXN];const J=e.pose(t);const ant=J.ant,up=J.up;
- const W1=J.P.clone().lerp(J.N,.3),C1=J.P.clone().lerp(J.N,.65);
- setBone('pelvis',J.P,W1);setBone('spine',W1,C1,0,J.breath||1);setBone('chest',C1,J.N);
- const NK=J.N.clone().lerp(J.Hd,.5),hu=V().subVectors(J.Hd,J.N).normalize();setBone('neck',J.N,NK);setBone('head',NK,J.Hd.clone().addScaledVector(hu,.1));
- for(const [s,sg] of SIDES){setBone('clav'+s,J.N,J['S'+s]);setBone('ua'+s,J['S'+s],J['E'+s]);setBone('fa'+s,J['E'+s],J['W'+s],(J.twist||0)*sg*.85);
-  const he=J.handFlat?J['W'+s].clone().add(V(0,-.02,.1)):J['W'+s].clone().add(V().subVectors(J['W'+s],J['E'+s]).normalize().multiplyScalar(.1));
-  setBone('hand'+s,J['W'+s],he,(J.twist||0)*sg);
-  setBone('th'+s,J['H'+s],J['K'+s]);setBone('sh'+s,J['K'+s],J['A'+s]);setBone('ft'+s,J['A'+s],J['T'+s])}
- EQ.bar.visible=EXN==='squat';EQ.dbL.visible=EQ.dbR.visible=EXN==='curl'||EXN==='lunge';
- if(EXN==='squat')EQ.bar.position.copy(J.bar);
- for(const [s] of SIDES){const g=EQ['db'+s];if(!g.visible)continue;const m=BN['hand'+s].matrix,xa=V(),ya=V(),za=V();m.extractBasis(xa,ya,za);
-  g.position.copy(J['W'+s]).addScaledVector(ya,-.04).addScaledVector(za,.006);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa,ya,za));g.userData.inner.rotation.set(0,0,0)}
- uEff.value=J.k;$('cue').innerHTML=e.cues[J.seg];$('cue').classList.toggle('hit',J.seg===2);return J}
-const VIEWS={front:[0,.12],side:[Math.PI/2,.12],back:[Math.PI,.12],tq:[.75,.14],tqp:[1.0,.3]};
-let anim=null;
-function view(n,instant){const [az,el]=VIEWS[n],tg=EX[EXN].target,Rr=EXN==='pushup'?4.6:4.2;const to=V(tg.x+Rr*Math.sin(az)*Math.cos(el),tg.y+Rr*Math.sin(el)+.12,tg.z+Rr*Math.cos(az)*Math.cos(el));
- if(instant){cam.position.copy(to);ctl.target.copy(tg);ctl.update();return}anim={from:cam.position.clone(),to,ft:ctl.target.clone(),tt:tg.clone(),t0:performance.now()}}
+import {createViewer} from './engine.js';
+import {LIB} from './all.js';
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+if(Q.get('embed'))document.body.classList.add('embed');if(Q.get('thumb'))document.body.classList.add('thumb','embed');
+if(Q.get('app'))$('back').style.display='';
+const v=await createViewer($('stage'),{labs:$('labs'),lines:$('lines'),cue:$('cue'),capture:!!Q.get('thumb'),drift:!Q.get('thumb'),zoom:Q.get('thumb')?.74:0});
+const ids=Object.keys(LIB);
+$('sel').innerHTML=ids.map(i=>`<option value="${i}">${LIB[i].name}</option>`).join('');
 const col=p=>{const x=p/100;const c=[[246,227,166],[245,176,78],[238,107,58],[201,46,38]];const f=x*3,i=Math.min(2,Math.floor(f)),u=f-i;return `rgb(${c[i].map((a,j)=>Math.round(a+(c[i+1][j]-a)*u)).join(',')})`};
-function info(){const e=EX[EXN];$('name').textContent=e.name;$('sub').textContent=e.sub;$('tempo').textContent='TEMPO '+e.tempo;
- const tiers=['Primary','Secondary','Stabilizer'],lbl={Primary:'Primary — work the most',Secondary:'Secondary — assist',Stabilizer:'Stabilizers — hold you steady'};
- $('mus').innerHTML='<h3><span>Muscles worked</span><span>Involvement</span></h3>'+tiers.map(t=>{const l=e.mus.filter(m=>m.role===t).sort((a,b)=>b.pct-a.pct);return l.length?`<div class="tier">${lbl[t]}</div>`+l.map(m=>`<div class="mu"><div><b>${m.n}</b><small>${m.why}</small></div><div class="bar"><i style="width:${m.pct}%;background:${col(m.pct)}"></i></div><span class="pc">${m.pct}%</span></div>`).join(''):''}).join('');
- $('form').innerHTML='<h3><span>Form checkpoints</span></h3>'+e.form.map((f,i)=>`<div class="fr"><span class="n">${i+1}</span><div><b>${f[0]}</b><span>${f[1]}</span></div></div>`).join('');paint(e)}
-$('ex').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;EXN=b.dataset.e;T0=performance.now();document.querySelectorAll('#ex button').forEach(x=>x.classList.toggle('on',x===b));info();view(EXN==='pushup'?'tqp':'tq')};
-document.querySelector('.views').onclick=ev=>{const b=ev.target.closest('button');if(b)view(b.dataset.v)};
-$('guides').onclick=()=>{guidesOn=!guidesOn;$('guides').classList.toggle('on',guidesOn)};
-function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
-new ResizeObserver(resize).observe(stage);resize();
-const qp=new URLSearchParams(location.search).get('e');if(qp&&EX[qp]){EXN=qp;document.querySelectorAll('#ex button').forEach(x=>x.classList.toggle('on',x.dataset.e===qp))}
-if(new URLSearchParams(location.search).get('app'))$('back').style.display='';
-info();view(EXN==='pushup'?'tqp':'tq',true);
-window.__fit={set(e,t,v){EXN=e;info();view(v||'tq',true);window.__t=t}};
-let lastUser=performance.now();ctl.addEventListener('start',()=>lastUser=performance.now());
-function loop(now){requestAnimationFrame(loop);
- if(window.__t===undefined&&!anim&&now-lastUser>3500){const tg=ctl.target;const off=V().subVectors(cam.position,tg);const r=Math.hypot(off.x,off.z);const a=Math.atan2(off.x,off.z);const want=.75+.55*(.5-.5*Math.cos((now-T0)/1000/14*Math.PI*2));const na=a+(want-a)*.01;cam.position.set(tg.x+r*Math.sin(na),cam.position.y,tg.z+r*Math.cos(na))}const t=window.__t!==undefined?window.__t:((now-T0)/1000/EX[EXN].dur)%1;
- if(anim){const k=Math.min(1,(now-anim.t0)/700),qq=1-Math.pow(1-k,3);cam.position.lerpVectors(anim.from,anim.to,qq);ctl.target.lerpVectors(anim.ft,anim.tt,qq);if(k>=1)anim=null}
- ctl.update();cam.updateMatrixWorld();const J=render(t);guides(J);renderer.render(scene,cam)}
-requestAnimationFrame(loop);
+let cur;
+function show(id,instant=true){cur=LIB[id]?id:ids[0];const e=LIB[cur];$('sel').value=cur;v.load(e,{instant});
+ $('name').textContent=e.name;$('sub').textContent=e.sub||'';$('tempo').textContent=e.tempo?'TEMPO '+e.tempo:'';$('tempo').style.display=e.tempo?'':'none';
+ const tiers=['Primary','Secondary','Stabilizer'],lbl=e.kind==='stretch'?{Primary:'Stretched the most',Secondary:'Also stretched',Stabilizer:'Working to hold the position'}:{Primary:'Primary — work the most',Secondary:'Secondary — assist',Stabilizer:'Stabilizers — hold you steady'};
+ $('mus').innerHTML=(e.kind==='stretch'?'<h3><span>Muscles stretched</span><span>Stretch</span></h3>':'<h3><span>Muscles worked</span><span>Involvement</span></h3>')+tiers.map(t=>{const l=e.mus.filter(m=>m.role===t).sort((a,b)=>b.pct-a.pct);return l.length?`<div class="tier">${lbl[t]}</div>`+l.map(m=>`<div class="mu"><div><b>${m.n}</b><small>${m.why}</small></div><div class="bar"><i style="width:${m.pct}%;background:${col(m.pct)}"></i></div><span class="pc">${m.pct}%</span></div>`).join(''):''}).join('');
+ $('form').innerHTML='<h3><span>Form checkpoints</span></h3>'+(e.form||[]).map((f,i)=>`<div class="fr"><span class="n">${i+1}</span><div><b>${f[0]}</b><span>${f[1]}</span></div></div>`).join('');
+ if(!Q.get('embed'))history.replaceState(null,'','?e='+cur+(Q.get('app')?'&app=1':''))}
+$('sel').onchange=()=>show($('sel').value);
+$('prev').onclick=()=>show(ids[(ids.indexOf(cur)-1+ids.length)%ids.length]);$('next').onclick=()=>show(ids[(ids.indexOf(cur)+1)%ids.length]);
+document.querySelector('.views').onclick=ev=>{const b=ev.target.closest('button');if(b)v.view(b.dataset.v)};
+$('guides').onclick=()=>{const on=!$('guides').classList.contains('on');$('guides').classList.toggle('on',on);v.setGuides(on)};
+if(Q.get('noguide')){v.setGuides(false)}
+show(Q.get('e')||ids[0]);
+window.__fit={ids,set(id,t,view){show(id);v.still(t,view)},still:(t,view)=>v.still(t,view),lib:LIB};
 </script>
 </body>
 </html>
