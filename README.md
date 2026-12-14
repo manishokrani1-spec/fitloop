@@ -18,7 +18,7 @@
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-c8f031?style=flat-square&labelColor=111211">
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-c8f031?style=flat-square&labelColor=111211">
   <img alt="No build step" src="https://img.shields.io/badge/build-none-c8f031?style=flat-square&labelColor=111211">
-  <img alt="200+ animated exercises" src="https://img.shields.io/badge/3D%20exercises-200%2B-c8f031?style=flat-square&labelColor=111211">
+  <img alt="887 exercises" src="https://img.shields.io/badge/exercises-887-c8f031?style=flat-square&labelColor=111211">
 </p>
 
 ---
@@ -35,15 +35,13 @@ Most workout apps want an account, a subscription, or both. Fitloop is a single 
 
 ## Features
 
-- **Animated, not photos** — every exercise, stretch, warm-up and skill step (over 270 in all) is a 3D animation on a 360° figure. Worked muscles light up from yellow (less) to red (more), with a ranked list and form guides.
-
 <p align="center"><img src="docs/screens.png" alt="Home, workout, guided splits session, exercise library, progress, skills and Cycle Flow screens" width="100%"></p>
 
 **Training**
 - Auto-built plans from your goals (pick any mix of fat loss, muscle, strength and health), level, days per week, session length and equipment
 - Full body, split, or a mix, with a "full body today" switch on any day
 - Plans adjust to age, height and weight, and to limitations such as knees or lower back
-- Workout mode with last-time numbers, auto-filled sets, rest timer, warm-up sets and one-tap swaps
+- Workout mode with slow 3-step exercise pictures (start, end, back to start), last-time numbers, auto-filled sets, rest timer, warm-up sets and one-tap swaps
 - Double progression: the app tells you when to add weight
 - Optional supersets, reps-in-reserve logging and tempo cues
 - Short-on-time mode, light weeks every 6 weeks, and a fitness test every 4 weeks
@@ -69,6 +67,7 @@ Most workout apps want an account, a subscription, or both. Fitloop is a single 
 1. Open **https://manishokrani1-spec.github.io/fitloop/** in Safari on iPhone (or Chrome on Android).
 2. Tap **Share → Add to Home Screen** (Android: menu → *Install app*).
 3. Open it once with internet. After that it works fully offline.
+4. Optional: in **Me → Offline pictures**, tap **Save all pictures** to keep the full library offline (about 19 MB).
 
 Back up your data from **Me → Backup** before changing phones.
 
@@ -105,10 +104,10 @@ To host your own copy, enable **GitHub Pages** on the `main` branch (root folder
 
 ```
 index.html        the whole app
-exercises.json    203 exercises (96 hand-tagged for the plan builder)
+exercises.json    887 exercises (96 hand-tagged for the plan builder)
 sw.js             offline cache
 manifest.json     install settings
-motion/           3D engine, motion library (exercises, stretches, skills) and thumbnails
+img/              exercise pictures (start and end positions)
 fonts/            Inter
 docs/             README images
 ```
@@ -118,15 +117,14 @@ docs/             README images
 Ideas, bug reports and pull requests are welcome. Good first contributions:
 
 - Tag more exercises with movement patterns so the plan builder can use them
+- Add pictures for skill steps (tuck front lever, frog stand and others)
 - Translations
 
 Please open an issue before large changes.
 
 ## Credits
 
-- Exercise data: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense)
-- 3D muscle shapes adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- 3D rendering: [three.js](https://threejs.org) (MIT)
+- Exercise data and pictures: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense)
 - Font: [Inter](https://github.com/rsms/inter) (SIL Open Font License)
 
 ## License
