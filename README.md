@@ -35,6 +35,8 @@ Most workout apps want an account, a subscription, or both. Fitloop is a single 
 
 ## Features
 
+- **3D muscle motion** — squat, split squat, push-up and curl on a 360° figure. Worked muscles light up from yellow (less) to red (more), with a ranked list and form guides.
+
 <p align="center"><img src="docs/screens.png" alt="Home, workout, guided splits session, exercise library, progress, skills and Cycle Flow screens" width="100%"></p>
 
 **Training**
@@ -125,6 +127,8 @@ Please open an issue before large changes.
 ## Credits
 
 - Exercise data and pictures: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense)
+- 3D muscle shapes adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- 3D rendering: [three.js](https://threejs.org) (MIT)
 - Font: [Inter](https://github.com/rsms/inter) (SIL Open Font License)
 
 ## License
